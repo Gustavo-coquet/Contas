@@ -1,0 +1,6 @@
+condominio.db
+.chave_secreta
+dados_iniciais.json
+venv/
+__pycache__/
+*.xlsx

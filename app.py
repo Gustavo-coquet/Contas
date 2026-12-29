@@ -1,5 +1,5 @@
 """Sistema de finanças do condomínio. Rode: python app.py"""
-import io, json, os, secrets, sqlite3
+import io, json, os, re, secrets, sqlite3, time
 from datetime import date
 from functools import wraps
 from pathlib import Path
@@ -11,9 +11,15 @@ from werkzeug.security import check_password_hash
 
 BASE = Path(__file__).resolve().parent
 BANCO = Path(os.environ.get("CONDOMINIO_DB", BASE / "condominio.db"))
+URL_BANCO = os.environ.get("DATABASE_URL")  # Postgres (Neon); sem ela, usa SQLite local
+NO_RENDER = bool(os.environ.get("RENDER"))
+if NO_RENDER and not URL_BANCO:
+    raise RuntimeError("Configure DATABASE_URL: o disco do Render é apagado a cada reinício.")
 NOMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 
 def chave_secreta():
+    if os.environ.get("SECRET_KEY"):
+        return os.environ["SECRET_KEY"]
     arq = BASE / ".chave_secreta"
     if not arq.exists():
         arq.write_text(secrets.token_hex(32))
@@ -21,36 +27,72 @@ def chave_secreta():
 
 app = Flask(__name__)
 app.secret_key = chave_secreta()
-app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
+app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True,
+                  SESSION_COOKIE_SECURE=NO_RENDER, MAX_CONTENT_LENGTH=200_000)
 
 # ---------- banco de dados ----------
-ESQUEMA = """
-CREATE TABLE config (chave TEXT PRIMARY KEY, valor TEXT);
-CREATE TABLE meses (competencia TEXT PRIMARY KEY, luz REAL, agua REAL, extra REAL, consumo REAL,
-  taxa REAL, obs TEXT DEFAULT '', conta_receita INTEGER DEFAULT 1, conta_despesa INTEGER DEFAULT 1);
-CREATE TABLE pagamentos (competencia TEXT, apto TEXT, pago INTEGER DEFAULT 0, PRIMARY KEY (competencia, apto));
-"""
+ESQUEMA = [
+    "CREATE TABLE IF NOT EXISTS config (chave TEXT PRIMARY KEY, valor TEXT)",
+    """CREATE TABLE IF NOT EXISTS meses (competencia TEXT PRIMARY KEY, luz DOUBLE PRECISION,
+       agua DOUBLE PRECISION, extra DOUBLE PRECISION, consumo DOUBLE PRECISION, taxa DOUBLE PRECISION,
+       obs TEXT DEFAULT '', conta_receita INTEGER DEFAULT 1, conta_despesa INTEGER DEFAULT 1)""",
+    """CREATE TABLE IF NOT EXISTS pagamentos (competencia TEXT, apto TEXT, pago INTEGER DEFAULT 0,
+       PRIMARY KEY (competencia, apto))""",
+]
 
-def criar_banco():
-    if BANCO.exists():
-        return
-    dados = json.loads((BASE / "dados_iniciais.json").read_text(encoding="utf-8"))
-    con = sqlite3.connect(BANCO)
-    con.executescript(ESQUEMA)
+class Banco:
+    """Mesmo código SQL para SQLite (no seu computador) e Postgres (online)."""
+    def __init__(self):
+        if URL_BANCO:
+            import psycopg
+            from psycopg.rows import dict_row
+            self.con = psycopg.connect(URL_BANCO, row_factory=dict_row)
+        else:
+            self.con = sqlite3.connect(BANCO)
+            self.con.row_factory = sqlite3.Row
+
+    def execute(self, sql, params=()):
+        if URL_BANCO:
+            sql = re.sub(r":(\w+)", r"%(\1)s", sql.replace("?", "%s"))
+        cur = self.con.cursor()
+        cur.execute(sql, params)
+        return cur
+
+    def executemany(self, sql, linhas):
+        for linha in linhas:
+            self.execute(sql, linha)
+
+    def commit(self):
+        self.con.commit()
+
+    def close(self):
+        self.con.close()
+
+def importar(con, dados):
+    """Carrega o dados_iniciais.json. Só grava no final, se tudo estiver certo."""
     for k in ("saldo_inicial", "predio", "pix"):
-        con.execute("INSERT INTO config VALUES (?,?)", (k, str(dados[k])))
+        con.execute("INSERT INTO config VALUES (?,?) ON CONFLICT (chave) DO UPDATE SET valor=excluded.valor",
+                    (k, str(dados[k])))
     for m in dados["meses"]:
         con.execute("""INSERT INTO meses (competencia,luz,agua,extra,consumo,taxa,conta_receita,conta_despesa)
                        VALUES (:competencia,:luz,:agua,:extra,:consumo,:taxa,:conta_receita,:conta_despesa)""", m)
         con.executemany("INSERT INTO pagamentos VALUES (?,?,?)",
                         [(m["competencia"], a, p) for a, p in m["pagos"].items()])
     con.commit()
+
+def criar_banco():
+    con = Banco()
+    for sql in ESQUEMA:
+        con.execute(sql)
+    con.commit()
+    arq = BASE / "dados_iniciais.json"
+    if arq.exists() and not con.execute("SELECT 1 FROM meses LIMIT 1").fetchone():
+        importar(con, json.loads(arq.read_text(encoding="utf-8")))
     con.close()
 
 def db():
     if "db" not in g:
-        g.db = sqlite3.connect(BANCO)
-        g.db.row_factory = sqlite3.Row
+        g.db = Banco()
     return g.db
 
 @app.teardown_appcontext
@@ -119,6 +161,16 @@ def ler_numero(texto):
     return v
 
 # ---------- acesso ----------
+def senha_env(perfil):
+    s = os.environ.get("SENHA_" + perfil.upper(), "")
+    return s if len(s) >= 8 else ""
+
+def confere(perfil, senha):
+    if senha_env(perfil):
+        return secrets.compare_digest(senha.encode(), senha_env(perfil).encode())
+    h = config("senha_" + perfil)
+    return bool(h) and check_password_hash(h, senha)
+
 def exige_login(sindico=False):
     def deco(f):
         @wraps(f)
@@ -145,15 +197,15 @@ def globais():
 
 @app.route("/entrar", methods=["GET", "POST"])
 def entrar():
-    configurado = bool(config("senha_sindico"))
+    configurado = bool(senha_env("sindico") or config("senha_sindico"))
     if request.method == "POST":
         senha = request.form.get("senha", "")
         for perfil in ("sindico", "morador"):
-            h = config("senha_" + perfil)
-            if h and check_password_hash(h, senha):
+            if confere(perfil, senha):
                 session.clear()
                 session["perfil"] = perfil
                 return redirect(url_for("inicio"))
+        time.sleep(1)  # atrasa tentativas de adivinhação
         flash("Senha incorreta.")
     return render_template("entrar.html", configurado=configurado)
 
@@ -167,6 +219,8 @@ def sair():
 @exige_login()
 def inicio():
     meses = carregar_meses()
+    if not meses:
+        return redirect(url_for("tela_importar"))
     saldo, pendentes = resumo(meses)
     anos = sorted({m["competencia"][:4] for m in meses}, reverse=True)
     ano = request.args.get("ano", anos[0])
@@ -175,6 +229,28 @@ def inicio():
     maior = max([m["consumo"] or 0 for m in do_ano] + [1])
     return render_template("inicio.html", saldo=saldo, pendentes=pendentes, anos=anos, ano=ano,
                            meses=do_ano, aptos=aptos, maior=maior, hoje=date.today())
+
+@app.route("/importar", methods=["GET", "POST"])
+@exige_login()
+def tela_importar():
+    if carregar_meses():
+        return redirect(url_for("inicio"))
+    if request.method == "POST":
+        if session["perfil"] != "sindico":
+            abort(403)
+        try:
+            dados = json.load(request.files["arquivo"].stream)
+            if not dados["meses"]:
+                raise ValueError
+            importar(db(), dados)
+        except Exception:
+            app.logger.exception("Falha ao importar")
+            g.pop("db").close()  # descarta o que não foi confirmado
+            flash("Não consegui ler esse arquivo. Envie o dados_iniciais.json.")
+            return redirect(url_for("tela_importar"))
+        flash("Dados importados.")
+        return redirect(url_for("inicio"))
+    return render_template("importar.html")
 
 @app.route("/mes/<comp>", methods=["GET", "POST"])
 @exige_login(sindico=True)

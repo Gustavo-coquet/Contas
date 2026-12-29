@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: contas
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: DATABASE_URL
+        sync: false # connection string do Neon
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SENHA_SINDICO
+        sync: false
+      - key: SENHA_MORADOR
+        sync: false

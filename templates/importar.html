@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block corpo %}
+<form method="post" enctype="multipart/form-data" class="cartao estreito">
+  <h1>Carregar os dados</h1>
+  {% if perfil == 'sindico' %}
+  <p>O sistema ainda está vazio. Envie o arquivo <code>dados_iniciais.json</code>.</p>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Arquivo <input type="file" name="arquivo" accept=".json" required></label>
+  <button>Importar</button>
+  {% else %}<p>O síndico ainda não carregou os dados.</p>{% endif %}
+</form>
+{% endblock %}

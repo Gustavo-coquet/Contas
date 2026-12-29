@@ -1,8 +1,7 @@
 """Define as senhas de acesso. Rode: python criar_senhas.py"""
-import sqlite3
 from getpass import getpass
 from werkzeug.security import generate_password_hash
-from app import BANCO
+from app import Banco
 
 def pedir(nome):
     while True:
@@ -17,8 +16,8 @@ while True:
     if morador != sindico:
         break
     print("As duas senhas precisam ser diferentes.")
-con = sqlite3.connect(BANCO)
+con = Banco()
 for chave, senha in (("senha_sindico", sindico), ("senha_morador", morador)):
-    con.execute("INSERT OR REPLACE INTO config VALUES (?,?)", (chave, generate_password_hash(senha)))
+    con.execute("INSERT INTO config VALUES (?,?) ON CONFLICT (chave) DO UPDATE SET valor=excluded.valor", (chave, generate_password_hash(senha)))
 con.commit()
 print("Senhas salvas.")
