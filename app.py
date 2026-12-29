@@ -16,6 +16,7 @@ NO_RENDER = bool(os.environ.get("RENDER"))
 if NO_RENDER and not URL_BANCO:
     raise RuntimeError("Configure DATABASE_URL: o disco do Render é apagado a cada reinício.")
 NOMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+LIMITE_CONSUMO = 90  # m³ de água por mês
 
 def chave_secreta():
     if os.environ.get("SECRET_KEY"):
@@ -254,9 +255,10 @@ def inicio():
     ano = request.args.get("ano", anos[0])
     do_ano = [m for m in meses if m["competencia"].startswith(ano)]
     aptos = sorted({a for m in do_ano for a in m["pagos"]})
-    maior = max([m["consumo"] or 0 for m in do_ano] + [1])
+    maior = max([m["consumo"] or 0 for m in do_ano] + [LIMITE_CONSUMO])
     return render_template("inicio.html", saldo=saldo, pendentes=pendentes, anos=anos, ano=ano,
-                           meses=do_ano, aptos=aptos, maior=maior, hoje=date.today(),
+                           meses=do_ano, aptos=aptos, maior=maior, limite=LIMITE_CONSUMO,
+                           hoje=date.today(),
                            atual=next((m for m in reversed(meses) if m["rateio"] is not None and m["luz"] is not None and m["agua"] is not None), None))
 
 @app.route("/importar", methods=["GET", "POST"])
