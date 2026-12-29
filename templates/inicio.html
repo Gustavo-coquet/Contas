@@ -50,9 +50,9 @@
   <h2>Consumo de água (m³) em {{ ano }}</h2>
   <div class="grafico">
     <b class="limite" style="bottom: {{ 16 + (110 * limite / maior)|round|int }}px" aria-hidden="true"></b>
-    {% for m in meses %}<div><span>{{ m.consumo|int if m.consumo is not none else '—' }}</span><i style="height: {{ (110 * (m.consumo or 0) / maior)|round|int }}px"></i><small>{{ m.nome[:3] }}</small></div>{% endfor %}
+    {% for m in meses %}<div>{% if m.consumo is none %}<span>—</span>{% else %}<i style="height: {{ (110 * m.consumo / maior)|round|int }}px">{{ m.consumo|int }}</i>{% endif %}<small>{{ m.nome[:3] }}</small></div>{% endfor %}
   </div>
-  <p class="fraco legenda-limite">Linha vermelha: limite de {{ limite }} m³</p>
+  <p class="fraco legenda-limite">Linha vermelha: {{ limite }} m³ contratados com a Águas de Niterói</p>
 </section>
 
 {% if meses|selectattr('obs')|list %}<section class="cartao"><h2>Observações</h2>
