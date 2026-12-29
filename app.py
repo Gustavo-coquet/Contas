@@ -251,7 +251,9 @@ def inicio():
     do_ano = [m for m in meses if m["competencia"].startswith(ano)]
     aptos = sorted({a for m in do_ano for a in m["pagos"]})
     maior = max([m["consumo"] or 0 for m in do_ano] + [LIMITE_CONSUMO])
-    return render_template("inicio.html", saldo=saldo, pendentes=pendentes, anos=anos, ano=ano,
+    contas = [m for m in meses if m["venc"] >= date.today() and (m["luz"] is not None or m["agua"] is not None)]
+    a_vencer = sum((m["luz"] or 0) + (m["agua"] or 0) for m in contas)
+    return render_template("inicio.html", a_vencer=a_vencer, contas=contas, saldo=saldo, pendentes=pendentes, anos=anos, ano=ano,
                            meses=do_ano, aptos=aptos, maior=maior, limite=LIMITE_CONSUMO,
                            hoje=date.today(),
                            atual=next((m for m in reversed(meses) if m["rateio"] is not None and m["luz"] is not None and m["agua"] is not None), None))
