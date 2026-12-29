@@ -47,7 +47,7 @@ thead th{color:var(--texto-3);text-transform:uppercase;letter-spacing:.08em}
 th:first-child{text-align:left;position:sticky;left:0;background:var(--painel);color:var(--texto-2);padding-left:16px}
 tbody tr:hover td{background:var(--painel-2)}
 tr.total td,tr.total th{font-weight:500;color:var(--texto);background:var(--painel-2)}
-.grafico{display:flex;gap:8px;align-items:flex-end;position:relative}
+.grafico{display:flex;gap:8px;align-items:flex-end;position:relative;min-height:134px}
 .grafico .limite{position:absolute;left:0;right:0;border-top:2px solid var(--erro);pointer-events:none}
 .grafico small{line-height:16px}
 .legenda-limite{margin:10px 0 0}
