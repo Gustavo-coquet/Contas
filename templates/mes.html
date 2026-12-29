@@ -1,16 +1,48 @@
 {% extends "base.html" %}
 {% block corpo %}
-<form method="post" class="cartao estreito">
+<form method="post" class="cartao medio">
   <h1>{{ m.nome }}</h1>
   <p>Vencimento: {{ m.venc.strftime('%d/%m/%Y') }}</p>
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  {% for campo, rotulo in [('luz','Luz (R$)'),('agua','Água (R$)'),('extra','Despesa extra (R$)'),('taxa','Taxa do condomínio (R$, total)'),('consumo','Consumo de água (m³)')] %}
+  {% for campo, rotulo in [('luz','Luz (R$)'),('agua','Água (R$)'),('taxa','Taxa do condomínio (R$, total)'),('consumo','Consumo de água (m³)')] %}
   <label>{{ rotulo }} <input name="{{ campo }}" inputmode="decimal" value="{{ m[campo]|numero }}"></label>
   {% endfor %}
-  <label>Observação (ex.: o que foi a despesa extra) <input name="obs" maxlength="500" value="{{ m.obs or '' }}"></label>
+  <fieldset class="despesas"><legend>Despesas extras</legend>
+    <div id="lista-despesas">
+      {% for d in m.despesas %}
+      <div class="despesa"><input name="desp_desc" maxlength="200" placeholder="O que foi" aria-label="Descrição" value="{{ d.descricao }}"><input name="desp_valor" inputmode="decimal" placeholder="Valor" aria-label="Valor" value="{{ d.valor|numero }}"><button type="button" class="remover" title="Remover">×</button></div>
+      {% endfor %}
+    </div>
+    <button type="button" id="adicionar" class="secundario">+ Adicionar despesa</button>
+    <p class="total-extras">Total das extras <b id="total">R$ 0,00</b></p>
+  </fieldset>
+  <template id="nova-despesa"><div class="despesa"><input name="desp_desc" maxlength="200" placeholder="O que foi" aria-label="Descrição"><input name="desp_valor" inputmode="decimal" placeholder="Valor" aria-label="Valor"><button type="button" class="remover" title="Remover">×</button></div></template>
+  <label>Observação do mês (opcional) <input name="obs" maxlength="500" value="{{ m.obs or '' }}"></label>
   <fieldset><legend>Quem já pagou</legend>
     {% for apto, pago in m.pagos.items() %}<label class="caixa"><input type="checkbox" name="pago_{{ apto }}" {{ 'checked' if pago }}> Apto {{ apto }}</label>{% endfor %}
   </fieldset>
   <button>Salvar</button> <a href="{{ url_for('inicio', ano=m.competencia[:4]) }}">Cancelar</a>
 </form>
+<script>
+const lista = document.getElementById('lista-despesas');
+function somar() {
+  let t = 0;
+  for (const linha of lista.children) {
+    const [desc, valor] = linha.querySelectorAll('input');
+    valor.required = desc.value.trim() !== '';
+    let v = valor.value.replace('R$', '').replace(/\s/g, '');
+    if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+    t += Number(v) || 0;
+  }
+  document.getElementById('total').textContent = t.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+}
+document.getElementById('adicionar').onclick = () => {
+  lista.append(document.getElementById('nova-despesa').content.cloneNode(true));
+  lista.lastElementChild.querySelector('input').focus();
+  somar();
+};
+lista.addEventListener('click', e => { if (e.target.matches('.remover')) { e.target.parentElement.remove(); somar(); } });
+lista.addEventListener('input', somar);
+somar();
+</script>
 {% endblock %}

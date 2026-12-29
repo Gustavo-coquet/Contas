@@ -3,11 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ predio }} · Finanças</title>
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
 </head>
 <body>
 <header>
-  <a class="marca" href="{{ url_for('inicio') }}">{{ predio }}</a>
+  <a class="marca" href="{{ url_for('inicio') }}"><span class="losango"><span>EB</span></span><span><b>{{ predio }}</b><small>Finanças do condomínio</small></span></a>
   {% if perfil %}<nav>
     {% if perfil == 'sindico' %}<a href="{{ url_for('exportar') }}">Baixar Excel</a>{% endif %}
     <form method="post" action="{{ url_for('sair') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Sair</button></form>

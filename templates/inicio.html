@@ -35,6 +35,14 @@
 </section>
 
 <section class="cartao">
+  <h2>Despesas extras em {{ ano }}</h2>
+  <ul class="lista">
+    {% for m in meses|reverse %}{% for d in m.despesas %}<li><span><i class="mes">{{ m.nome[:3] }}</i>{{ d.descricao }}</span><span class="mono">{{ d.valor|reais }}</span></li>{% endfor %}{% else %}{% endfor %}
+  </ul>
+  {% if not meses|sum(attribute='despesas', start=[]) %}<p class="fraco">Nenhuma despesa extra.</p>{% endif %}
+</section>
+
+<section class="cartao">
   <h2>Consumo de água (m³) em {{ ano }}</h2>
   <div class="grafico">
     {% for m in meses %}<div><span>{{ m.consumo|int if m.consumo is not none else '—' }}</span><i style="height: {{ (110 * (m.consumo or 0) / maior)|round|int }}px"></i><small>{{ m.nome[:3] }}</small></div>{% endfor %}

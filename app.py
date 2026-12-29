@@ -38,6 +38,8 @@ ESQUEMA = [
        obs TEXT DEFAULT '', conta_receita INTEGER DEFAULT 1, conta_despesa INTEGER DEFAULT 1)""",
     """CREATE TABLE IF NOT EXISTS pagamentos (competencia TEXT, apto TEXT, pago INTEGER DEFAULT 0,
        PRIMARY KEY (competencia, apto))""",
+    """CREATE TABLE IF NOT EXISTS despesas (competencia TEXT, ordem INTEGER, descricao TEXT,
+       valor DOUBLE PRECISION, PRIMARY KEY (competencia, ordem))""",
 ]
 
 class Banco:
@@ -68,6 +70,14 @@ class Banco:
     def close(self):
         self.con.close()
 
+def migrar_extras(con):
+    """Passa o antigo campo único 'extra' para a lista de despesas (roda uma vez só por mês)."""
+    con.execute("""INSERT INTO despesas (competencia, ordem, descricao, valor)
+                   SELECT competencia, 1, 'Despesa extra', extra FROM meses
+                   WHERE extra IS NOT NULL AND extra <> 0
+                   ON CONFLICT (competencia, ordem) DO NOTHING""")
+    con.execute("UPDATE meses SET extra=NULL WHERE extra IS NOT NULL")
+
 def importar(con, dados):
     """Carrega o dados_iniciais.json. Só grava no final, se tudo estiver certo."""
     for k in ("saldo_inicial", "predio", "pix"):
@@ -78,12 +88,14 @@ def importar(con, dados):
                        VALUES (:competencia,:luz,:agua,:extra,:consumo,:taxa,:conta_receita,:conta_despesa)""", m)
         con.executemany("INSERT INTO pagamentos VALUES (?,?,?)",
                         [(m["competencia"], a, p) for a, p in m["pagos"].items()])
+    migrar_extras(con)
     con.commit()
 
 def criar_banco():
     con = Banco()
     for sql in ESQUEMA:
         con.execute(sql)
+    migrar_extras(con)
     con.commit()
     arq = BASE / "dados_iniciais.json"
     if arq.exists() and not con.execute("SELECT 1 FROM meses LIMIT 1").fetchone():
@@ -113,6 +125,9 @@ def carregar_meses():
     pagos = {}
     for p in db().execute("SELECT * FROM pagamentos ORDER BY apto"):
         pagos.setdefault(p["competencia"], {})[p["apto"]] = bool(p["pago"])
+    despesas = {}
+    for d in db().execute("SELECT * FROM despesas ORDER BY competencia, ordem"):
+        despesas.setdefault(d["competencia"], []).append(dict(d))
     meses = []
     for r in db().execute("SELECT * FROM meses ORDER BY competencia"):
         m = dict(r)
@@ -121,6 +136,8 @@ def carregar_meses():
         m["venc"] = vencimento(m["competencia"])
         # Rateio = (luz + água + taxa) / nº de apartamentos. Despesa extra não entra no rateio.
         lancado = m["luz"] is not None or m["agua"] is not None
+        m["despesas"] = despesas.get(m["competencia"], [])
+        m["extra"] = sum(d["valor"] for d in m["despesas"]) if m["despesas"] or lancado else None
         m["rateio"] = ((m["luz"] or 0) + (m["agua"] or 0) + (m["taxa"] or 0)) / len(m["pagos"]) if lancado and m["pagos"] else None
         m["qtd_pagos"] = sum(m["pagos"].values())
         m["receita"] = m["qtd_pagos"] * (m["rateio"] or 0)
@@ -159,6 +176,17 @@ def ler_numero(texto):
     if not 0 <= v < 1e9:
         raise ValueError
     return v
+
+def ler_despesas(form):
+    lista = []
+    for desc, texto in zip(form.getlist("desp_desc"), form.getlist("desp_valor")):
+        desc, valor = desc.strip()[:200], ler_numero(texto)
+        if valor is None:
+            if desc:
+                raise ValueError  # descrição sem valor
+            continue
+        lista.append((desc or "Despesa extra", valor))
+    return lista
 
 # ---------- acesso ----------
 def senha_env(perfil):
@@ -260,12 +288,16 @@ def mes(comp):
         abort(404)
     if request.method == "POST":
         try:
-            v = {k: ler_numero(request.form.get(k)) for k in ("luz", "agua", "extra", "consumo", "taxa")}
+            v = {k: ler_numero(request.form.get(k)) for k in ("luz", "agua", "consumo", "taxa")}
+            extras = ler_despesas(request.form)
         except ValueError:
-            flash("Valor inválido. Use só números, por exemplo 1.032,62")
+            flash("Valor inválido. Use só números, por exemplo 1.032,62. Nada foi salvo.")
             return redirect(url_for("mes", comp=comp))
-        db().execute("UPDATE meses SET luz=:luz, agua=:agua, extra=:extra, consumo=:consumo, taxa=:taxa, obs=:obs "
+        db().execute("UPDATE meses SET luz=:luz, agua=:agua, consumo=:consumo, taxa=:taxa, obs=:obs "
                      "WHERE competencia=:c", {**v, "obs": request.form.get("obs", "")[:500], "c": comp})
+        db().execute("DELETE FROM despesas WHERE competencia=?", (comp,))
+        db().executemany("INSERT INTO despesas VALUES (?,?,?,?)",
+                         [(comp, i, desc, valor) for i, (desc, valor) in enumerate(extras, 1)])
         for apto in m["pagos"]:
             db().execute("UPDATE pagamentos SET pago=? WHERE competencia=? AND apto=?",
                          (int("pago_" + apto in request.form), comp, apto))
@@ -305,6 +337,18 @@ def exportar():
             ws.cell(ws.max_row, col).number_format = '"R$" #,##0.00'
     for letra in "ABCDEFGH":
         ws.column_dimensions[letra].width = 14
+    wd = wb.create_sheet("Despesas extras")
+    wd.append(["Mês", "Descrição", "Valor"])
+    for c in wd[1]:
+        c.font = Font(bold=True)
+    for m in meses:
+        for d in m["despesas"]:
+            wd.append([m["nome"], d["descricao"], d["valor"]])
+            wd.cell(wd.max_row, 2).data_type = "s"  # nunca tratar texto como fórmula
+            wd.cell(wd.max_row, 3).number_format = '"R$" #,##0.00'
+    wd.column_dimensions["A"].width = 12
+    wd.column_dimensions["B"].width = 50
+    wd.column_dimensions["C"].width = 16
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)

@@ -26,5 +26,5 @@ No plano gratuito o site dorme sem uso, e o primeiro acesso demora um pouco.
 Online, os dados ficam no Neon. No seu computador, no arquivo `condominio.db`.
 
 ## Regras (iguais às da planilha)
-- Valor por apto = (luz + água + taxa) / 6. Despesa extra sai do caixa e não entra no rateio.
+- Valor por apto = (luz + água + taxa) / 6. Cada mês aceita várias despesas extras; elas saem do caixa e não entram no rateio.
 - Saldo = saldo inicial + pagamentos recebidos − luz, água e extras.
