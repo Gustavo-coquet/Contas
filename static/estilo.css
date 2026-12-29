@@ -72,3 +72,12 @@ fieldset:not(.despesas){display:grid;grid-template-columns:1fr 1fr 1fr}
 .aviso{background:rgba(232,163,61,.1);border:1px solid rgba(232,163,61,.4);color:var(--alerta);padding:10px 14px;border-radius:4px}
 code{font-family:var(--mono);color:var(--acento)}
 @media (max-width:600px){header{padding:12px 14px;flex-wrap:wrap}.despesa{grid-template-columns:minmax(0,1fr) 92px auto}}
+.valor-mes{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-color:var(--acento)}
+.valor-mes small{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acento)}
+.valor-mes strong{display:block;font:600 36px var(--titulo)}
+.valor-mes p{margin:0;font:13px var(--mono);color:var(--texto-2)}
+td{vertical-align:top}
+.item+.item{margin-top:6px}
+.item small{display:block;margin-left:auto;max-width:92px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;font-size:10.5px;color:var(--texto-3)}
+.despesa.titulos{font:11px var(--mono);color:var(--texto-3);margin-bottom:4px}
+.despesa.titulos span:first-child{grid-column:1}

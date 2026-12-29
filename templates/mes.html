@@ -2,21 +2,22 @@
 {% block corpo %}
 <form method="post" class="cartao medio">
   <h1>{{ m.nome }}</h1>
-  <p>Vencimento: {{ m.venc.strftime('%d/%m/%Y') }}</p>
+  <p>Vencimento: {{ m.venc.strftime('%d/%m/%Y') }}{% if m.rateio is not none %} · valor por apto: <b>{{ m.rateio|reais }}</b>{% endif %}</p>
   <input type="hidden" name="csrf" value="{{ csrf }}">
   {% for campo, rotulo in [('luz','Luz (R$)'),('agua','Água (R$)'),('taxa','Taxa do condomínio (R$, total)'),('consumo','Consumo de água (m³)')] %}
   <label>{{ rotulo }} <input name="{{ campo }}" inputmode="decimal" value="{{ m[campo]|numero }}"></label>
   {% endfor %}
   <fieldset class="despesas"><legend>Despesas extras</legend>
+    <div class="despesa titulos" aria-hidden="true"><span>Descrição</span><span>Valor (R$)</span></div>
     <div id="lista-despesas">
       {% for d in m.despesas %}
-      <div class="despesa"><input name="desp_desc" maxlength="200" placeholder="O que foi" aria-label="Descrição" value="{{ d.descricao }}"><input name="desp_valor" inputmode="decimal" placeholder="Valor" aria-label="Valor" value="{{ d.valor|numero }}"><button type="button" class="remover" title="Remover">×</button></div>
+      <div class="despesa"><input name="desp_desc" maxlength="200" placeholder="O que foi essa despesa?" aria-label="Descrição" value="{{ '' if d.descricao == 'Despesa extra' else d.descricao }}"><input name="desp_valor" inputmode="decimal" placeholder="Valor" aria-label="Valor" value="{{ d.valor|numero }}"><button type="button" class="remover" title="Remover">×</button></div>
       {% endfor %}
     </div>
     <button type="button" id="adicionar" class="secundario">+ Adicionar despesa</button>
     <p class="total-extras">Total das extras <b id="total">R$ 0,00</b></p>
   </fieldset>
-  <template id="nova-despesa"><div class="despesa"><input name="desp_desc" maxlength="200" placeholder="O que foi" aria-label="Descrição"><input name="desp_valor" inputmode="decimal" placeholder="Valor" aria-label="Valor"><button type="button" class="remover" title="Remover">×</button></div></template>
+  <template id="nova-despesa"><div class="despesa"><input name="desp_desc" maxlength="200" placeholder="O que foi essa despesa?" data-nova aria-label="Descrição"><input name="desp_valor" inputmode="decimal" placeholder="Valor" aria-label="Valor"><button type="button" class="remover" title="Remover">×</button></div></template>
   <label>Observação do mês (opcional) <input name="obs" maxlength="500" value="{{ m.obs or '' }}"></label>
   <fieldset><legend>Quem já pagou</legend>
     {% for apto, pago in m.pagos.items() %}<label class="caixa"><input type="checkbox" name="pago_{{ apto }}" {{ 'checked' if pago }}> Apto {{ apto }}</label>{% endfor %}
@@ -30,6 +31,7 @@ function somar() {
   for (const linha of lista.children) {
     const [desc, valor] = linha.querySelectorAll('input');
     valor.required = desc.value.trim() !== '';
+    desc.required = 'nova' in desc.dataset && valor.value.trim() !== '';
     let v = valor.value.replace('R$', '').replace(/\s/g, '');
     if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
     t += Number(v) || 0;

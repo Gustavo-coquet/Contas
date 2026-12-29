@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block corpo %}
+{% if atual %}<section class="cartao valor-mes">
+  <div><small>Valor por apartamento · {{ atual.nome }}</small><strong>{{ atual.rateio|reais }}</strong></div>
+  <p>vence em {{ atual.venc.strftime('%d/%m/%Y') }}<br>taxa do condomínio: {{ atual.taxa|reais }} no total</p>
+</section>{% endif %}
 <section class="destaques">
   <div class="cartao"><small>Saldo em caixa</small><strong class="{{ 'neg' if saldo < 0 }}">{{ saldo|reais }}</strong></div>
   <div class="cartao"><small>Em atraso</small><strong class="{{ 'neg' if pendentes|selectattr('atrasado')|list }}">{{ pendentes|selectattr('atrasado')|sum(attribute='mes.rateio')|reais }}</strong></div>
@@ -24,8 +28,8 @@
   <table>
     <thead><tr><th>{{ ano }}</th>{% for m in meses %}<th>{% if perfil == 'sindico' %}<a href="{{ url_for('mes', comp=m.competencia) }}">{{ m.nome[:3] }} ✎</a>{% else %}{{ m.nome[:3] }}{% endif %}</th>{% endfor %}</tr></thead>
     <tbody>
-      {% for campo, rotulo in [('luz','Luz'),('agua','Água'),('extra','Extra'),('taxa','Taxa'),('rateio','Valor por apto'),('saldo','Saldo após o mês')] %}
-      <tr class="{{ 'total' if campo in ('rateio','saldo') }}"><th>{{ rotulo }}</th>{% for m in meses %}<td>{{ m[campo]|reais }}</td>{% endfor %}</tr>
+      {% for campo, rotulo in [('luz','Luz'),('agua','Água'),('extra','Extra'),('saldo','Saldo após o mês')] %}
+      <tr class="{{ 'total' if campo == 'saldo' }}"><th>{{ rotulo }}</th>{% for m in meses %}<td>{% if campo == 'extra' and m.despesas %}{% for d in m.despesas %}<div class="item">{{ d.valor|reais }}<small>{{ d.descricao }}</small></div>{% endfor %}{% else %}{{ m[campo]|reais }}{% endif %}</td>{% endfor %}</tr>
       {% endfor %}
       {% for a in aptos %}
       <tr><th>Apto {{ a }}</th>{% for m in meses %}<td>{% if m.pagos.get(a) %}<span class="selo ok">Pago</span>{% elif m.rateio is none %}—{% elif m.venc < hoje %}<span class="selo atraso">Atrasado</span>{% else %}<span class="selo espera">Aberto</span>{% endif %}</td>{% endfor %}</tr>

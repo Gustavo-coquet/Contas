@@ -256,7 +256,8 @@ def inicio():
     aptos = sorted({a for m in do_ano for a in m["pagos"]})
     maior = max([m["consumo"] or 0 for m in do_ano] + [1])
     return render_template("inicio.html", saldo=saldo, pendentes=pendentes, anos=anos, ano=ano,
-                           meses=do_ano, aptos=aptos, maior=maior, hoje=date.today())
+                           meses=do_ano, aptos=aptos, maior=maior, hoje=date.today(),
+                           atual=next((m for m in reversed(meses) if m["rateio"] is not None and m["luz"] is not None and m["agua"] is not None), None))
 
 @app.route("/importar", methods=["GET", "POST"])
 @exige_login()
