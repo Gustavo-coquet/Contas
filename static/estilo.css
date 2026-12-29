@@ -80,7 +80,18 @@ code{font-family:var(--mono);color:var(--acento)}
 .valor-mes strong{display:block;font:600 36px var(--titulo)}
 .valor-mes p{margin:0;font:13px var(--mono);color:var(--texto-2)}
 td{vertical-align:top}
-.item+.item{margin-top:6px}
-.item small{display:block;margin-left:auto;max-width:92px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;font-size:10.5px;color:var(--texto-3)}
 .despesa.titulos{font:11px var(--mono);color:var(--texto-3);margin-bottom:4px}
 .despesa.titulos span:first-child{grid-column:1}
+.cascata{border-bottom:1px solid var(--linha)}
+.cascata:last-child{border-bottom:0}
+.cascata summary{display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer;list-style:none}
+.cascata summary::-webkit-details-marker{display:none}
+.cascata summary::before{content:'▸';color:var(--acento);width:12px;flex:none}
+.cascata[open] summary::before{content:'▾'}
+.cascata summary span:first-of-type{min-width:0;overflow-wrap:anywhere}
+.cascata summary span:last-child{margin-left:auto;white-space:nowrap}
+.cascata summary:hover{color:var(--acento)}
+.cascata summary:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
+.cascata .lista,.detalhe{margin-left:22px}
+.cascata .lista li{font-size:14px;color:var(--texto-2)}
+.detalhe{margin-top:4px;padding:10px 12px;border-left:2px solid var(--acento);background:var(--painel-2);font-size:13.5px}
