@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block corpo %}
+<section class="destaques">
+  <div class="cartao"><small>Saldo em caixa</small><strong class="{{ 'neg' if saldo < 0 }}">{{ saldo|reais }}</strong></div>
+  <div class="cartao"><small>Em atraso</small><strong class="{{ 'neg' if pendentes|selectattr('atrasado')|list }}">{{ pendentes|selectattr('atrasado')|sum(attribute='mes.rateio')|reais }}</strong></div>
+  <div class="cartao"><small>A vencer</small><strong>{{ pendentes|rejectattr('atrasado')|sum(attribute='mes.rateio')|reais }}</strong></div>
+</section>
+
+<section class="cartao">
+  <h2>Pagamentos em aberto</h2>
+  {% if pendentes %}<ul class="lista">
+    {% for p in pendentes %}<li><span><b>Apto {{ p.apto }}</b> · {{ p.mes.nome }} · vence {{ p.mes.venc.strftime('%d/%m/%Y') }}</span>
+      <span class="selo {{ 'atraso' if p.atrasado else 'espera' }}">{{ p.mes.rateio|reais }} · {{ 'atrasado' if p.atrasado else 'a vencer' }}</span></li>{% endfor %}
+  </ul>{% else %}<p>Nenhuma pendência. 🎉</p>{% endif %}
+  {% if pix %}<p class="pix">PIX: {{ pix }}</p>{% endif %}
+</section>
+
+<div class="barra">
+  <nav class="anos">{% for a in anos %}<a href="?ano={{ a }}" class="{{ 'ativo' if a == ano }}">{{ a }}</a>{% endfor %}</nav>
+  {% if perfil == 'sindico' %}<form method="post" action="{{ url_for('novo_mes') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>+ Abrir próximo mês</button></form>{% endif %}
+</div>
+
+<section class="cartao rolagem">
+  <table>
+    <thead><tr><th>{{ ano }}</th>{% for m in meses %}<th>{% if perfil == 'sindico' %}<a href="{{ url_for('mes', comp=m.competencia) }}">{{ m.nome[:3] }} ✎</a>{% else %}{{ m.nome[:3] }}{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for campo, rotulo in [('luz','Luz'),('agua','Água'),('extra','Extra'),('taxa','Taxa'),('rateio','Valor por apto'),('saldo','Saldo após o mês')] %}
+      <tr class="{{ 'total' if campo in ('rateio','saldo') }}"><th>{{ rotulo }}</th>{% for m in meses %}<td>{{ m[campo]|reais }}</td>{% endfor %}</tr>
+      {% endfor %}
+      {% for a in aptos %}
+      <tr><th>Apto {{ a }}</th>{% for m in meses %}<td>{% if m.pagos.get(a) %}<span class="selo ok">Pago</span>{% elif m.rateio is none %}—{% elif m.venc < hoje %}<span class="selo atraso">Atrasado</span>{% else %}<span class="selo espera">Aberto</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="cartao">
+  <h2>Consumo de água (m³) em {{ ano }}</h2>
+  <div class="grafico">
+    {% for m in meses %}<div><span>{{ m.consumo|int if m.consumo is not none else '—' }}</span><i style="height: {{ (110 * (m.consumo or 0) / maior)|round|int }}px"></i><small>{{ m.nome[:3] }}</small></div>{% endfor %}
+  </div>
+</section>
+
+{% if meses|selectattr('obs')|list %}<section class="cartao"><h2>Observações</h2>
+  <ul class="lista">{% for m in meses if m.obs %}<li><span><b>{{ m.nome }}:</b> {{ m.obs }}</span></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

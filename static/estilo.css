@@ -1,0 +1,40 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f3f5f4;color:#1d2b27}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#14503f;color:#fff}
+header a,header .link{color:#fff;text-decoration:none}
+header nav{display:flex;gap:18px;align-items:center}
+header form{margin:0}
+.marca{font-weight:700;font-size:1.15rem}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{margin:0;font-size:1.4rem}h2{margin:0 0 10px;font-size:1.05rem}
+.cartao{background:#fff;border:1px solid #dde3e1;border-radius:10px;padding:16px;margin-bottom:14px}
+.destaques{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.destaques .cartao{margin:0 0 14px}
+.destaques strong{display:block;font-size:1.8rem}
+.neg{color:#b3261e}
+.lista{list-style:none;margin:0;padding:0}
+.lista li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #edf0ef}
+.pix{color:#5b6b66;font-size:.9rem;overflow-wrap:anywhere}
+.selo{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.8rem;white-space:nowrap}
+.ok{background:#dcf2e3;color:#146c34}.atraso{background:#fbe0de;color:#a1241c}.espera{background:#fff0cc;color:#805b00}
+.barra{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.barra form{margin:0}
+.anos a{padding:6px 14px;border-radius:8px;text-decoration:none;color:#14503f}
+.anos .ativo{background:#14503f;color:#fff}
+.rolagem{overflow-x:auto;padding:0}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th,td{padding:8px 6px;border-bottom:1px solid #edf0ef;text-align:right;white-space:nowrap}
+th:first-child{text-align:left;position:sticky;left:0;background:#fff}
+thead a{color:#14503f}
+tr.total td,tr.total th{font-weight:700}
+.grafico{display:flex;gap:6px;align-items:flex-end}
+.grafico div{flex:1;display:flex;flex-direction:column;align-items:center;font-size:.75rem}
+.grafico i{width:100%;max-width:40px;background:#3b8f76;border-radius:4px 4px 0 0}
+button{background:#14503f;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}
+button.link{background:none;padding:0}
+.estreito{max-width:440px;margin:24px auto}
+label{display:block;margin:12px 0}
+input:not([type=checkbox]){display:block;width:100%;padding:9px;margin-top:4px;border:1px solid #bcc7c3;border-radius:8px;font:inherit}
+fieldset{border:1px solid #dde3e1;border-radius:8px;margin:0 0 14px;display:grid;grid-template-columns:1fr 1fr 1fr}
+.caixa{margin:6px 0}
+.aviso{background:#fff0cc;padding:10px 14px;border-radius:8px}
