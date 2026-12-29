@@ -200,17 +200,14 @@ def confere(perfil, senha):
     h = config("senha_" + perfil)
     return bool(h) and check_password_hash(h, senha)
 
-def exige_login(sindico=False):
-    def deco(f):
-        @wraps(f)
-        def interno(*a, **kw):
-            if "perfil" not in session:
-                return redirect(url_for("entrar"))
-            if sindico and session["perfil"] != "sindico":
-                abort(403)
-            return f(*a, **kw)
-        return interno
-    return deco
+def so_sindico(f):
+    """A consulta é livre; só quem entrou como síndico pode editar."""
+    @wraps(f)
+    def interno(*a, **kw):
+        if session.get("perfil") != "sindico":
+            return redirect(url_for("entrar"))
+        return f(*a, **kw)
+    return interno
 
 @app.before_request
 def protege_formularios():
@@ -229,11 +226,10 @@ def entrar():
     configurado = bool(senha_env("sindico") or config("senha_sindico"))
     if request.method == "POST":
         senha = request.form.get("senha", "")
-        for perfil in ("sindico", "morador"):
-            if confere(perfil, senha):
-                session.clear()
-                session["perfil"] = perfil
-                return redirect(url_for("inicio"))
+        if confere("sindico", senha):
+            session.clear()
+            session["perfil"] = "sindico"
+            return redirect(url_for("inicio"))
         time.sleep(1)  # atrasa tentativas de adivinhação
         flash("Senha incorreta.")
     return render_template("entrar.html", configurado=configurado)
@@ -241,15 +237,14 @@ def entrar():
 @app.post("/sair")
 def sair():
     session.clear()
-    return redirect(url_for("entrar"))
+    return redirect(url_for("inicio"))
 
 # ---------- páginas ----------
 @app.route("/")
-@exige_login()
 def inicio():
     meses = carregar_meses()
     if not meses:
-        return redirect(url_for("tela_importar"))
+        return redirect(url_for("tela_importar"))  # pede a senha a quem não for o síndico
     saldo, pendentes = resumo(meses)
     anos = sorted({m["competencia"][:4] for m in meses}, reverse=True)
     ano = request.args.get("ano", anos[0])
@@ -262,13 +257,11 @@ def inicio():
                            atual=next((m for m in reversed(meses) if m["rateio"] is not None and m["luz"] is not None and m["agua"] is not None), None))
 
 @app.route("/importar", methods=["GET", "POST"])
-@exige_login()
+@so_sindico
 def tela_importar():
     if carregar_meses():
         return redirect(url_for("inicio"))
     if request.method == "POST":
-        if session["perfil"] != "sindico":
-            abort(403)
         try:
             dados = json.load(request.files["arquivo"].stream)
             if not dados["meses"]:
@@ -284,7 +277,7 @@ def tela_importar():
     return render_template("importar.html")
 
 @app.route("/mes/<comp>", methods=["GET", "POST"])
-@exige_login(sindico=True)
+@so_sindico
 def mes(comp):
     m = next((x for x in carregar_meses() if x["competencia"] == comp), None)
     if not m:
@@ -310,7 +303,7 @@ def mes(comp):
     return render_template("mes.html", m=m)
 
 @app.post("/novo-mes")
-@exige_login(sindico=True)
+@so_sindico
 def novo_mes():
     ultimo = carregar_meses()[-1]
     prox = vencimento(ultimo["competencia"]).strftime("%Y-%m")
@@ -320,7 +313,7 @@ def novo_mes():
     return redirect(url_for("mes", comp=prox))
 
 @app.route("/exportar")
-@exige_login(sindico=True)
+@so_sindico
 def exportar():
     meses = carregar_meses()
     resumo(meses)

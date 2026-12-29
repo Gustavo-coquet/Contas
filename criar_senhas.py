@@ -1,4 +1,4 @@
-"""Define as senhas de acesso. Rode: python criar_senhas.py"""
+"""Define a senha do síndico. Rode: python criar_senhas.py"""
 from getpass import getpass
 from werkzeug.security import generate_password_hash
 from app import Banco
@@ -10,14 +10,8 @@ def pedir(nome):
             return s
         print("Senha curta ou diferente. Tente de novo.")
 
-sindico = pedir("SÍNDICO (pode editar)")
-while True:
-    morador = pedir("MORADOR (só consulta)")
-    if morador != sindico:
-        break
-    print("As duas senhas precisam ser diferentes.")
+senha = pedir("SÍNDICO (pode editar)")
 con = Banco()
-for chave, senha in (("senha_sindico", sindico), ("senha_morador", morador)):
-    con.execute("INSERT INTO config VALUES (?,?) ON CONFLICT (chave) DO UPDATE SET valor=excluded.valor", (chave, generate_password_hash(senha)))
+con.execute("INSERT INTO config VALUES (?,?) ON CONFLICT (chave) DO UPDATE SET valor=excluded.valor", ("senha_sindico", generate_password_hash(senha)))
 con.commit()
-print("Senhas salvas.")
+print("Senha salva.")

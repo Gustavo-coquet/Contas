@@ -3,7 +3,7 @@
 ## Testar no seu computador
 1. Instale o Python (python.org).
 2. Coloque o `dados_iniciais.json` na pasta do projeto e rode: `pip install -r requirements.txt`
-3. `python criar_senhas.py` (cria a senha do síndico e a dos moradores)
+3. `python criar_senhas.py` (cria a senha do síndico)
 4. `python app.py` e abra http://127.0.0.1:5000
 
 ## Colocar online (Render + Neon, como no Ensalamento)
@@ -12,13 +12,13 @@
 3. Preencha:
    - `DATABASE_URL`: a connection string do Neon
    - `SENHA_SINDICO`: senha de quem edita (mínimo 8 caracteres)
-   - `SENHA_MORADOR`: senha de consulta (mínimo 8, diferente da outra)
 4. Quando o status virar **Live**, abra o endereço, entre com a senha do síndico e
    envie o `dados_iniciais.json` (só na primeira vez).
 
 No plano gratuito o site dorme sem uso, e o primeiro acesso demora um pouco.
 
 ## Uso no dia a dia
+- Qualquer pessoa com o endereço consulta sem senha. Para editar, clique em **Administrador**.
 - Clique no nome do mês (✎) para lançar contas e marcar quem pagou.
 - **+ Abrir próximo mês** cria o mês seguinte.
 - **Baixar Excel** serve de cópia de segurança. Faça uma por mês.

@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block corpo %}
 <form method="post" class="cartao estreito">
-  <h1>Entrar</h1>
+  <h1>Administrador</h1>
+  <p class="fraco">A senha só é necessária para editar.</p>
   {% if not configurado %}<p class="aviso">As senhas ainda não foram criadas. Rode <code>python criar_senhas.py</code>.</p>{% endif %}
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label>Senha <input type="password" name="senha" required autofocus></label>
   <button>Entrar</button>
+  <p><a href="{{ url_for('inicio') }}">Voltar sem editar</a></p>
 </form>
 {% endblock %}
